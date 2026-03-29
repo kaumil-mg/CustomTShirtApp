@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Custom T-Shirt App{% endblock %}</title>
+    <!-- Tailwind CSS (CDN for simple free integration) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine JS for light reactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans antialiased min-h-screen flex flex-col">
+    <nav class="bg-white shadow-sm border-b border-gray-200 p-4 shrink-0">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <a href="/" class="text-2xl font-bold tracking-tight text-brand flex items-center gap-2">
+                👕 T-Studio
+            </a>
+            <div class="flex gap-4 items-center font-medium">
+                <a href="/" class="hover:text-brand transition">Home</a>
+                <a href="/editor" class="hover:text-brand transition">Design Tool</a>
+                <a href="/login" class="px-4 py-2 bg-brand text-white rounded-md hover:bg-brand/90 transition">Login</a>
+            </div>
+        </div>
+    </nav>
+    
+    <main class="flex-grow flex content-stretch max-w-7xl mx-auto w-full p-4">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="bg-white border-t border-gray-200 p-6 text-center text-sm text-gray-500 shrink-0 mt-auto">
+        &copy; 2026 T-Studio Inc. All Rights Reserved. Designed for the Indian Market.
+    </footer>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

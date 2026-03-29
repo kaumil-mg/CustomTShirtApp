@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Design Editor | T-Studio{% endblock %}
+
+{% block extra_head %}
+<!-- Fabric.js for the Canvas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<!-- imgly Background Removal -->
+<script src="https://unpkg.com/@imgly/background-removal@1.4.3/dist/imgly-background-removal.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row gap-6 w-full h-full min-h-[70vh]">
+    <!-- Toolbar Sidebar -->
+    <div class="w-full md:w-1/4 bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-4">
+        <h2 class="text-xl font-bold border-b pb-2">Tools</h2>
+        
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">T-Shirt Color</label>
+            <div class="flex gap-2">
+                <button onclick="changeTshirtColor('#ffffff')" class="w-8 h-8 rounded-full border shadow-sm bg-white hover:ring-2 ring-brand"></button>
+                <button onclick="changeTshirtColor('#000000')" class="w-8 h-8 rounded-full border shadow-sm bg-black hover:ring-2 ring-brand"></button>
+                <button onclick="changeTshirtColor('#ef4444')" class="w-8 h-8 rounded-full border shadow-sm bg-red-500 hover:ring-2 ring-brand"></button>
+                <button onclick="changeTshirtColor('#3b82f6')" class="w-8 h-8 rounded-full border shadow-sm bg-blue-500 hover:ring-2 ring-brand"></button>
+            </div>
+        </div>
+
+        <div class="border-t pt-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Upload Image</label>
+            <input type="file" id="imageUpload" accept="image/png, image/jpeg" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand/10 file:text-brand hover:file:bg-brand/20 cursor-pointer"/>
+        </div>
+
+        <div class="border-t pt-4 flex flex-col gap-2">
+            <button id="removeBgBtn" class="w-full py-2 bg-purple-100 text-purple-700 font-medium rounded hover:bg-purple-200 transition flex items-center justify-center gap-2">
+                <span id="bgLoader" class="hidden animate-spin">⏳</span>
+                ✨ AI Remove Background
+            </button>
+            <button id="addTextBtn" class="w-full py-2 border border-gray-300 font-medium rounded hover:bg-gray-50 transition">Add Text</button>
+        </div>
+
+        <div class="mt-auto pt-4">
+            <button id="checkoutBtn" class="w-full py-3 bg-brand text-white font-bold rounded-lg shadow-md hover:bg-brand/90 transition text-lg">Save & Checkout</button>
+        </div>
+    </div>
+
+    <!-- Canvas Area -->
+    <div class="w-full md:w-3/4 bg-gray-100 rounded-xl relative flex items-center justify-center overflow-hidden border border-gray-200" id="canvasContainer" style="background-color: #ffffff; min-height: 500px;">
+        <!-- Mockup T-Shirt Background (Ideally an image, using CSS color for now) -->
+        <h4 class="absolute top-4 text-gray-400 font-medium z-0">Print Area</h4>
+        <div class="relative z-10 border border-dashed border-gray-300 shadow-sm bg-transparent">
+            <canvas id="tshirtCanvas" width="400" height="500"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize Fabric Canvas
+    const canvas = new fabric.Canvas('tshirtCanvas');
+    
+    // Change T-Shirt Base Color
+    function changeTshirtColor(color) {
+        document.getElementById('canvasContainer').style.backgroundColor = color;
+    }
+
+    // Add Text
+    document.getElementById('addTextBtn').addEventListener('click', () => {
+        const text = new fabric.IText('Edit Me', {
+            left: 150,
+            top: 200,
+            fontFamily: 'sans-serif',
+            fill: '#000000',
+            fontSize: 40
+        });
+        canvas.add(text);
+        canvas.setActiveObject(text);
+    });
+
+    // Image Upload
+    let activeImage = null;
+    document.getElementById('imageUpload').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (f) {
+            const data = f.target.result;
+            fabric.Image.fromURL(data, function (img) {
+                img.scaleToWidth(300);
+                canvas.add(img);
+                canvas.centerObject(img);
+                canvas.setActiveObject(img);
+                activeImage = img;
+            });
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // Remove Background AI
+    document.getElementById('removeBgBtn').addEventListener('click', async () => {
+        const activeObj = canvas.getActiveObject();
+        if (!activeObj || activeObj.type !== 'image') {
+            alert('Please select an image on the canvas first!');
+            return;
+        }
+
+        const btn = document.getElementById('removeBgBtn');
+        const loader = document.getElementById('bgLoader');
+        
+        btn.disabled = true;
+        btn.classList.add('opacity-50');
+        loader.classList.remove('hidden');
+
+        try {
+            // Get data URL from fabric image
+            const imgDataUrl = activeObj.toDataURL();
+            
+            // Run pure client-side WebGL AI model provided by imgly
+            const blob = await imglyRemoveBackground(imgDataUrl);
+            const objectURL = URL.createObjectURL(blob);
+            
+            // Replace the image in fabric
+            fabric.Image.fromURL(objectURL, function (newImg) {
+                newImg.scaleToWidth(activeObj.getScaledWidth());
+                newImg.set({
+                    left: activeObj.left,
+                    top: activeObj.top,
+                    angle: activeObj.angle
+                });
+                canvas.remove(activeObj);
+                canvas.add(newImg);
+                canvas.setActiveObject(newImg);
+                activeImage = newImg;
+            });
+
+        } catch (err) {
+            console.error(err);
+            alert('Background removal failed. ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+            loader.classList.add('hidden');
+        }
+    });
+</script>
+{% endblock %}
